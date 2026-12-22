@@ -33,7 +33,7 @@ function load_release() {
 	# Clear the previous machine's settings. release-all.sh builds every
 	# machine in one shell, and a build.env only sets what it needs, so
 	# without this e.g. BASE_TYPE from one machine leaks into the next.
-	unset BASE_TYPE BASE_DIR RRF_BOARD_TYPE WIFI_BOARD_TYPE BOARD_NOTES
+	unset BASE_TYPE BASE_DIR RRF_BOARD_TYPE WIFI_BOARD_TYPE WIFI_ALT_BOARD_TYPES BOARD_NOTES
 
 	[[ -f "${MACHINE_ID_ENV}" ]] && {
 		echo "Machine build env found: ${MACHINE_ID}";
@@ -246,6 +246,16 @@ function build_release() {
 	# Copy WiFi firmware to correct location
 	cp "${CACHE_DIR}/${WIFI_FIRMWARE_SRC_NAME}" "${TMP_DIR}/${FIRMWARE_DIR}/${WIFI_FIRMWARE_DST_NAME}"
 
+	# Firmware for the other network modules the board can have (release-<board>.env), so
+	# update-wifi.g can flash the one board.txt's wifi.moduleType names.
+	local WIFI_FIRMWARE_NAMES="\`${WIFI_FIRMWARE_SRC_NAME}\`"
+	local WIFI_ALT
+	for WIFI_ALT in ${WIFI_ALT_BOARD_TYPES}; do
+		[[ -f "${CACHE_DIR}/WiFiModule_${WIFI_ALT}.bin" ]] || { echo "WiFiModule_${WIFI_ALT}.bin not found in ${RRF_FIRMWARE_ZIP_NAME}"; exit 1; }
+		cp "${CACHE_DIR}/WiFiModule_${WIFI_ALT}.bin" "${TMP_DIR}/${FIRMWARE_DIR}/"
+		WIFI_FIRMWARE_NAMES="${WIFI_FIRMWARE_NAMES}, \`WiFiModule_${WIFI_ALT}.bin\`"
+	done
+
 	# Replace WiFi firmware type variable.
 	sed -si -e "s/%%WIFI_FIRMWARE_TYPE%%/${WIFI_FIRMWARE_DST_NAME}/g" ${TMP_DIR}/${SYS_DIR}/*.g
 
@@ -265,7 +275,7 @@ function build_release() {
 		| Component                | Source File(s)                           | Version         |
 		| ------------------------ | ---------------------------------------- | --------------- |
 		| RepRapFirmware           | \`${RRF_FIRMWARE_SRC_NAME}\`             | ${TG_RELEASE}   |
-		| DuetWiFiServer           | \`${WIFI_FIRMWARE_SRC_NAME}\`            | ${TG_RELEASE}   |
+		| DuetWiFiServer           | ${WIFI_FIRMWARE_NAMES}            | ${TG_RELEASE}   |
 		| DuetWebControl           | \`${DWC_SRC_NAME}\`                      | ${DUET_RELEASE} |
 		| Configuration            | \`${COMMON_DIR}\` and \`${MACHINE_DIR}\` | ${COMMIT_ID}    |
 		| ${PLUGIN_LABEL}                      | \`${PLUGIN_SRC_NAME}\`                   | ${PLUGIN_RELEASE} |

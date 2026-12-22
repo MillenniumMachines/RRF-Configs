@@ -26,6 +26,7 @@ cat <<-EOF >>"${RNOTES_PATH}"
 
 	## Installing
 	* Extract the zip for your machine to the root of a freshly formatted SD card. [Installing nxt](https://millenniummachines.github.io/docs/nxt/install/) goes through it step by step, including the first nxt setup.
+	* With TeamGloomy's [ESP32 WiFi/Ethernet adapter](https://teamgloomy.github.io/adapters_esp32eth.html) in place of the WiFi module, change \`wifi.moduleType\` in \`sys/board.txt\` to \`esp32eth\` before the first boot.
 
 	## Upgrading
 	* **From MillenniumOS:** follow [Upgrading from MillenniumOS](https://millenniummachines.github.io/docs/nxt/upgrade_from_millenniumos/). It starts from a new SD card and brings your MillenniumOS settings across.

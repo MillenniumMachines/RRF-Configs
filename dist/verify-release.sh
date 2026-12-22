@@ -26,11 +26,20 @@ function verify_zip() {
 	local TYPE="$1" MACHINE="$2" ZIP="$3"
 	local ZNAME=$(basename "${ZIP}")
 	local FAILS_BEFORE=${FAILS}
-	local VALUES=$(env -i "${BASH}" -c 'source "$1"; source "$2"; printf "%s\n%s\n" "$BASE_TYPE" "$WIFI_FIRMWARE_DST_NAME"' _ "${WD}/${TYPE}/${MACHINE}/build.env" "${SD}/release-${TYPE}.env")
-	local BASE="${VALUES%%$'\n'*}" WIFI="${VALUES#*$'\n'}"
+	local VALUES=$(env -i "${BASH}" -c 'source "$1"; source "$2"; [[ -f "$3/release-${RRF_BOARD_TYPE}.env" ]] && source "$3/release-${RRF_BOARD_TYPE}.env"; printf "%s\n%s\n%s\n" "$BASE_TYPE" "$WIFI_FIRMWARE_DST_NAME" "$WIFI_ALT_BOARD_TYPES"' _ "${WD}/${TYPE}/${MACHINE}/build.env" "${SD}/release-${TYPE}.env" "${SD}")
+	local -a V
+	mapfile -t V <<< "${VALUES}"
+	local BASE="${V[0]}" WIFI="${V[1]}" WIFI_ALT="${V[2]}"
 	local OUT=$(mktemp -d -t rrf-verify-XXXXX)
 
 	unzip -q "${ZIP}" -d "${OUT}" || { fail "${ZNAME}: cannot unzip"; rm -rf "${OUT}"; return; }
+
+	# Network module firmware: the one the zip is built for, and the others the board can
+	# have (WIFI_ALT_BOARD_TYPES), for update-wifi.g to choose from.
+	local W
+	for W in ${WIFI} $(for A in ${WIFI_ALT}; do printf 'WiFiModule_%s.bin ' "${A}"; done); do
+		[[ -f "${OUT}/firmware/${W}" ]] || fail "${ZNAME}: firmware/${W} missing"
+	done
 
 	# Expected config files: later layers replace earlier ones.
 	local -A EXPECT=() PLUGIN=()
