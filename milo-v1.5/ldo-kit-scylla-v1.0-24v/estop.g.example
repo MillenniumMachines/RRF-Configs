@@ -43,10 +43,13 @@ M950 J0 C"extin0"
 ; We use RRFs inbuilt ATX POWER control system, as this shows some
 ; feedback in Duet Web Control showing the machine is 'OFF'.
 ; Scylla's relay is always open on boot.
-; RRF assumes that ATX POWER is on, otherwise it wouldn't be able to run.
-; M81 with C"..." sets up the power port and turns it off, so the RRF and
-; physical state match. (M81's S parameter isn't used when C is given.)
+; M81 with C"..." sets up the power port and drives the relay off, but it
+; doesn't change RRF's own power state, which starts as on (TeamGloomy builds).
+; The plain M81 after it sets that state to off as well, so RRF and the relay
+; match. Without it, nxt's M80.9 reports power as already on and never turns
+; it on. (M81's S parameter isn't used when C is given.)
 M81 C"relayctr"
+M81
 
 ; Fire trigger 2 (Safety Net emergency macro) on emergency stop input.
 M581 P0 T2 S1 R0
