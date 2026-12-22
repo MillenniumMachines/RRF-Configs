@@ -8,6 +8,11 @@ SD=$(dirname "$0")
 # Include common variables
 source ${SD}/release-common.env
 
+# Config files the plugin may replace with its own: nxt's workzero.g is nxt's.
+# Any other file in both (an E-stop example, say) would put the plugin's file
+# in place of the machine's own.
+PLUGIN_REPLACES="workzero.g"
+
 FAILS=0
 OKS=0
 declare -A KNOWN_ZIPS
@@ -28,7 +33,7 @@ function verify_zip() {
 	unzip -q "${ZIP}" -d "${OUT}" || { fail "${ZNAME}: cannot unzip"; rm -rf "${OUT}"; return; }
 
 	# Expected config files: later layers replace earlier ones.
-	local -A EXPECT=() MOS=()
+	local -A EXPECT=() PLUGIN=()
 	local LAYER REL
 	for LAYER in common ${BASE} ${MACHINE}; do
 		[[ -d "${WD}/${TYPE}/${LAYER}" ]] || continue
@@ -43,16 +48,20 @@ function verify_zip() {
 		[[ "${REL}" == *.g.example && -n "${EXPECT[${REL%.example}]}" ]] && unset 'EXPECT[$REL]'
 	done
 
-	# MillenniumOS files replace config files on purpose.
+	# Plugin (nxt) files replace config files on purpose.
 	if [[ -f "${OUT}/sys/dwc-plugins.json" ]]; then
 		while IFS= read -r REL; do
-			[[ "${REL}" == sys/* ]] && MOS["${REL#sys/}"]=1
+			[[ "${REL}" == sys/* ]] && PLUGIN["${REL#sys/}"]=1
 		done < <(jq -r '.[].sdFiles[]' "${OUT}/sys/dwc-plugins.json")
 	fi
+	for REL in "${!PLUGIN[@]}"; do
+		[[ -n "${EXPECT[${REL}]}" && " ${PLUGIN_REPLACES} " != *" ${REL} "* ]] &&
+			fail "${ZNAME}: the plugin's sys/${REL} replaces ${EXPECT[${REL}]}"
+	done
 
 	local CHECKED=0
 	while IFS= read -r REL; do
-		[[ -n "${MOS[${REL}]}" ]] && continue
+		[[ -n "${PLUGIN[${REL}]}" ]] && continue
 		CHECKED=$((CHECKED + 1))
 		if [[ ! -f "${OUT}/sys/${REL}" ]]; then
 			fail "${ZNAME}: sys/${REL} missing (expected from ${EXPECT[${REL}]})"
@@ -67,7 +76,7 @@ function verify_zip() {
 
 	while IFS= read -r -d '' REL; do
 		REL="${REL#./sys/}"
-		[[ "${REL}" == "dwc-plugins.json" || -n "${EXPECT[${REL}]}" || -n "${MOS[${REL}]}" ]] && continue
+		[[ "${REL}" == "dwc-plugins.json" || -n "${EXPECT[${REL}]}" || -n "${PLUGIN[${REL}]}" ]] && continue
 		fail "${ZNAME}: unexpected file sys/${REL}"
 	done < <(cd "${OUT}" && find ./sys -type f -print0 | sort -z)
 

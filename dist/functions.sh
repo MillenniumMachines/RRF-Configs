@@ -82,12 +82,12 @@ function load_release() {
 }
 
 function generate_dwc_plugins_json() {
-	local MOS_EXTRACT_DIR="$1"
-	local PLUGIN_JSON_PATH="${MOS_EXTRACT_DIR}/plugin.json"
+	local PLUGIN_EXTRACT_DIR="$1"
+	local PLUGIN_JSON_PATH="${PLUGIN_EXTRACT_DIR}/plugin.json"
 	local DWC_PLUGINS_JSON_PATH="${TMP_DIR}/${SYS_DIR}/dwc-plugins.json"
 
 	if [[ ! -f "${PLUGIN_JSON_PATH}" ]]; then
-		echo "Error: plugin.json not found in ${MOS_EXTRACT_DIR}"
+		echo "Error: plugin.json not found in ${PLUGIN_EXTRACT_DIR}"
 		exit 1
 	fi
 
@@ -112,20 +112,20 @@ function generate_dwc_plugins_json() {
 
 	# Collect DWC files (files in dwc directory)
 	local DWC_FILES=()
-	if [[ -d "${MOS_EXTRACT_DIR}/dwc" ]]; then
+	if [[ -d "${PLUGIN_EXTRACT_DIR}/dwc" ]]; then
 		while IFS= read -r -d '' file; do
-			local relative_path="${file#${MOS_EXTRACT_DIR}/dwc/}"
+			local relative_path="${file#${PLUGIN_EXTRACT_DIR}/dwc/}"
 			DWC_FILES+=("$relative_path")
-		done < <(find "${MOS_EXTRACT_DIR}/dwc" -type f -print0)
+		done < <(find "${PLUGIN_EXTRACT_DIR}/dwc" -type f -print0)
 	fi
 
 	# Collect SD files (files in sd directory)
 	local SD_FILES=()
-	if [[ -d "${MOS_EXTRACT_DIR}/sd" ]]; then
+	if [[ -d "${PLUGIN_EXTRACT_DIR}/sd" ]]; then
 		while IFS= read -r -d '' file; do
-			local relative_path="${file#${MOS_EXTRACT_DIR}/sd/}"
+			local relative_path="${file#${PLUGIN_EXTRACT_DIR}/sd/}"
 			SD_FILES+=("$relative_path")
-		done < <(find "${MOS_EXTRACT_DIR}/sd" -type f -print0)
+		done < <(find "${PLUGIN_EXTRACT_DIR}/sd" -type f -print0)
 	fi
 
 	# Create the JSON structure using jq
@@ -212,32 +212,32 @@ function build_release() {
 		wget -nv -O "${CACHE_DIR}/${DWC_DST_NAME}" "${DWC_URL}" || { echo "Failed to download ${DWC_URL}"; exit 1; }
 	}
 
-	[[ ! -f "${CACHE_DIR}/${MOS_DST_NAME}" ]] && {
-		wget -nv -O "${CACHE_DIR}/${MOS_DST_NAME}" "${MOS_URL}" || { echo "Failed to download ${MOS_URL}"; exit 1; }
+	[[ ! -f "${CACHE_DIR}/${PLUGIN_DST_NAME}" ]] && {
+		wget -nv -O "${CACHE_DIR}/${PLUGIN_DST_NAME}" "${PLUGIN_URL}" || { echo "Failed to download ${PLUGIN_URL}"; exit 1; }
 	}
 
 	# Unzip RRF firmware to cache dir
 	unzip -o -q "${CACHE_DIR}/${RRF_FIRMWARE_ZIP_NAME}" -d "${CACHE_DIR}/"
 
-	# Unzip MillenniumOS plugin to a temporary directory
-	local MOS_TMP_DIR=$(mktemp -d -t mos-plugin-XXXXX)
-	unzip -o -q "${CACHE_DIR}/${MOS_DST_NAME}" -d "${MOS_TMP_DIR}"
+	# Unzip the plugin to a temporary directory
+	local PLUGIN_TMP_DIR=$(mktemp -d -t rrf-plugin-XXXXX)
+	unzip -o -q "${CACHE_DIR}/${PLUGIN_DST_NAME}" -d "${PLUGIN_TMP_DIR}"
 
-	# Copy MillenniumOS 'sd' folder contents to SYS_DIR
-	if [[ -d "${MOS_TMP_DIR}/sd" ]]; then
-		${SYNC_CMD} "${MOS_TMP_DIR}/sd/" "${TMP_DIR}/"
+	# Copy the plugin's 'sd' folder contents to the root of the SD card
+	if [[ -d "${PLUGIN_TMP_DIR}/sd" ]]; then
+		${SYNC_CMD} "${PLUGIN_TMP_DIR}/sd/" "${TMP_DIR}/"
 	fi
 
-	# Copy MillenniumOS 'dwc' folder contents to WWW_DIR
-	if [[ -d "${MOS_TMP_DIR}/dwc" ]]; then
-		${SYNC_CMD} "${MOS_TMP_DIR}/dwc/" "${TMP_DIR}/${WWW_DIR}/"
+	# Copy the plugin's 'dwc' folder contents to WWW_DIR
+	if [[ -d "${PLUGIN_TMP_DIR}/dwc" ]]; then
+		${SYNC_CMD} "${PLUGIN_TMP_DIR}/dwc/" "${TMP_DIR}/${WWW_DIR}/"
 	fi
 
-	# Generate dwc-plugins.json
-	generate_dwc_plugins_json "${MOS_TMP_DIR}"
+	# Generate dwc-plugins.json. This replaces the one the plugin ships in sd/sys/.
+	generate_dwc_plugins_json "${PLUGIN_TMP_DIR}"
 
-	# Clean up temporary MillenniumOS extraction directory
-	rm -rf "${MOS_TMP_DIR}"
+	# Clean up the temporary plugin extraction directory
+	rm -rf "${PLUGIN_TMP_DIR}"
 
 	# Copy RRF firmware to both filenames.
 	cp "${CACHE_DIR}/${RRF_FIRMWARE_SRC_NAME}" "${TMP_DIR}/${RRF_FIRMWARE_DST_NAME}"
@@ -268,7 +268,7 @@ function build_release() {
 		| DuetWiFiServer           | \`${WIFI_FIRMWARE_SRC_NAME}\`            | ${TG_RELEASE}   |
 		| DuetWebControl           | \`${DWC_SRC_NAME}\`                      | ${DUET_RELEASE} |
 		| Configuration            | \`${COMMON_DIR}\` and \`${MACHINE_DIR}\` | ${COMMIT_ID}    |
-		| MillenniumOS             | \`${MOS_SRC_NAME}\`                      | ${MOS_RELEASE}  |
+		| ${PLUGIN_LABEL}                      | \`${PLUGIN_SRC_NAME}\`                   | ${PLUGIN_RELEASE} |
 
 		---
 

@@ -31,9 +31,11 @@ M350 X32 Y32 Z32 I0
 M92 X800 Y800 Z1600
 
 ; Set motor currents (mA)
-M906 X3000 Y3000 Z3000
+; 2800mA matches the 2.8A NEMA23 motors in the LDO kit (LDO-57STH56-2804AC)
+; and the Milo V1.5 BOM. RRF's M906 value is the peak (not RMS) current.
+M906 X2800 Y2800 Z2800
 
-; Set standstill current reduction to 5%
+; Set standstill current to 10% of the motor current
 M917 X10 Y10 Z10
 
 ; Enable motor idle current reduction after 30 seconds

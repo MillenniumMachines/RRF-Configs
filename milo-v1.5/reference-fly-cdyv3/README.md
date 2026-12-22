@@ -1,5 +1,9 @@
 # Milo V1.5 - Reference Build with Fly CDY-v3
 
+## Not built any more
+
+This configuration isn't built any more: TeamGloomy's RRF 3.7.1 has no FLY CDYv3 firmware, and the releases now bundle RRF 3.7.1 with nxt. Its last zip, with RRF 3.6.1 and MillenniumOS 0.5.1, is in the [v12.11.26-stable](https://github.com/MillenniumMachines/RRF-Configs/releases/tag/v12.11.26-stable) release. The files here are kept, but the shared `milo-v1.5/common` files have moved on to RRF 3.7.1 and nxt.
+
 ## Intro
 
 Provided here is a known-good configuration for the hardware specified by the Millennium Machines team for a standard build of the Milo v1.5. This is `X=0 to 335mm`, `Y=0 to 208mm` and `Z=0 to -120mm` machine with the speed limits set appropriately for a Z column using 3D printed joiner parts.

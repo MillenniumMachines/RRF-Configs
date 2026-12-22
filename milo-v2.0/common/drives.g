@@ -35,10 +35,13 @@ M92 X800 Y800 Z800
 ; Set motor currents (mA)
 ; 2800mA matches the 2.8A NEMA23 motors in the Milo/Miley 2.0 BOM.
 ; RRF's M906 value is the peak (not RMS) current.
-M906 X2800 Y2800 Z2800
+; I100 = no idle-current drop: RRF's default (30% after the M84 timeout) lets
+; the direct-drive Z axis droop.
+M906 X2800 Y2800 Z2800 I100
 
-; Set standstill current to 10% of the motor current
-M917 X10 Y10 Z10
+; Set standstill current to 10% of the motor current on X and Y, and to 50%
+; on Z, which holds the spindle against gravity.
+M917 X10 Y10 Z50
 
-; Enable motor idle current reduction after 30 seconds
+; Idle timeout (seconds). With I100 above, the current stays as it is.
 M84 S30

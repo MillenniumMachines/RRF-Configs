@@ -13,6 +13,11 @@ M98 P"drives.g"
 M98 P"speed.g"
 M98 P"limits.g"
 M98 P"fans.g"
+
+; Outputs for coolant and accessories, if this machine has them.
+if { fileexists("outputs.g") }
+    M98 P"outputs.g"
+
 M98 P"spindle.g"
 
 if { fileexists("network.g") }
@@ -31,6 +36,6 @@ if { fileexists("touchprobe.g") }
 if { fileexists("user-config.g") }
     M98 P"user-config.g"
 
-; Load MillenniumOS if it has been installed.
-if { fileexists("mos.g") }
-    M98 P"mos.g"
+; Load nxt if it has been installed.
+if { fileexists("nxt.g") }
+    M98 P"nxt.g"
