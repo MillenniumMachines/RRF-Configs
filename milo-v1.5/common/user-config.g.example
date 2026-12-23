@@ -1,5 +1,9 @@
 ; user-config.g - Configure machine or user-specific overrides
 
+; nxt's Calibration tab saves steps per mm and backlash, and applies them
+; after this file. Once you have calibrated there, the M92 and M425 values
+; below are replaced at every boot.
+
 ; Use this to set calibrated steps-per-mm
 M92 X800 Y800 Z1600
 

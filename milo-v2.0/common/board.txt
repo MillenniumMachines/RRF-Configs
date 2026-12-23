@@ -1,4 +1,8 @@
-// board.txt file undefined!
-
-// Machine-specific configs must include a board.txt
-// file in their root directory, alongside config.g.
+// board.txt - BTT Scylla v1.0
+//
+// The firmware already knows the Scylla's pins. This file only says which
+// network module is fitted, so that the right firmware goes on it:
+//   esp32     the ESP32 WiFi module
+//   esp32eth  TeamGloomy's ESP32 WiFi/Ethernet adapter
+// Change it before the first boot from a new SD card.
+wifi.moduleType = esp32

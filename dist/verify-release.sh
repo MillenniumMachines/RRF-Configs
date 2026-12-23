@@ -8,6 +8,11 @@ SD=$(dirname "$0")
 # Include common variables
 source ${SD}/release-common.env
 
+# Config files the plugin may replace with its own: nxt's workzero.g is nxt's.
+# Any other file in both (an E-stop example, say) would put the plugin's file
+# in place of the machine's own.
+PLUGIN_REPLACES="workzero.g"
+
 FAILS=0
 OKS=0
 declare -A KNOWN_ZIPS
@@ -21,14 +26,23 @@ function verify_zip() {
 	local TYPE="$1" MACHINE="$2" ZIP="$3"
 	local ZNAME=$(basename "${ZIP}")
 	local FAILS_BEFORE=${FAILS}
-	local VALUES=$(env -i "${BASH}" -c 'source "$1"; source "$2"; printf "%s\n%s\n" "$BASE_TYPE" "$WIFI_FIRMWARE_DST_NAME"' _ "${WD}/${TYPE}/${MACHINE}/build.env" "${SD}/release-${TYPE}.env")
-	local BASE="${VALUES%%$'\n'*}" WIFI="${VALUES#*$'\n'}"
+	local VALUES=$(env -i "${BASH}" -c 'source "$1"; source "$2"; [[ -f "$3/release-${RRF_BOARD_TYPE}.env" ]] && source "$3/release-${RRF_BOARD_TYPE}.env"; printf "%s\n%s\n%s\n" "$BASE_TYPE" "$WIFI_FIRMWARE_DST_NAME" "$WIFI_ALT_BOARD_TYPES"' _ "${WD}/${TYPE}/${MACHINE}/build.env" "${SD}/release-${TYPE}.env" "${SD}")
+	local -a V
+	mapfile -t V <<< "${VALUES}"
+	local BASE="${V[0]}" WIFI="${V[1]}" WIFI_ALT="${V[2]}"
 	local OUT=$(mktemp -d -t rrf-verify-XXXXX)
 
 	unzip -q "${ZIP}" -d "${OUT}" || { fail "${ZNAME}: cannot unzip"; rm -rf "${OUT}"; return; }
 
+	# Network module firmware: the one the zip is built for, and the others the board can
+	# have (WIFI_ALT_BOARD_TYPES), for update-wifi.g to choose from.
+	local W
+	for W in ${WIFI} $(for A in ${WIFI_ALT}; do printf 'WiFiModule_%s.bin ' "${A}"; done); do
+		[[ -f "${OUT}/firmware/${W}" ]] || fail "${ZNAME}: firmware/${W} missing"
+	done
+
 	# Expected config files: later layers replace earlier ones.
-	local -A EXPECT=() MOS=()
+	local -A EXPECT=() PLUGIN=()
 	local LAYER REL
 	for LAYER in common ${BASE} ${MACHINE}; do
 		[[ -d "${WD}/${TYPE}/${LAYER}" ]] || continue
@@ -43,16 +57,20 @@ function verify_zip() {
 		[[ "${REL}" == *.g.example && -n "${EXPECT[${REL%.example}]}" ]] && unset 'EXPECT[$REL]'
 	done
 
-	# MillenniumOS files replace config files on purpose.
+	# Plugin (nxt) files replace config files on purpose.
 	if [[ -f "${OUT}/sys/dwc-plugins.json" ]]; then
 		while IFS= read -r REL; do
-			[[ "${REL}" == sys/* ]] && MOS["${REL#sys/}"]=1
+			[[ "${REL}" == sys/* ]] && PLUGIN["${REL#sys/}"]=1
 		done < <(jq -r '.[].sdFiles[]' "${OUT}/sys/dwc-plugins.json")
 	fi
+	for REL in "${!PLUGIN[@]}"; do
+		[[ -n "${EXPECT[${REL}]}" && " ${PLUGIN_REPLACES} " != *" ${REL} "* ]] &&
+			fail "${ZNAME}: the plugin's sys/${REL} replaces ${EXPECT[${REL}]}"
+	done
 
 	local CHECKED=0
 	while IFS= read -r REL; do
-		[[ -n "${MOS[${REL}]}" ]] && continue
+		[[ -n "${PLUGIN[${REL}]}" ]] && continue
 		CHECKED=$((CHECKED + 1))
 		if [[ ! -f "${OUT}/sys/${REL}" ]]; then
 			fail "${ZNAME}: sys/${REL} missing (expected from ${EXPECT[${REL}]})"
@@ -67,7 +85,7 @@ function verify_zip() {
 
 	while IFS= read -r -d '' REL; do
 		REL="${REL#./sys/}"
-		[[ "${REL}" == "dwc-plugins.json" || -n "${EXPECT[${REL}]}" || -n "${MOS[${REL}]}" ]] && continue
+		[[ "${REL}" == "dwc-plugins.json" || -n "${EXPECT[${REL}]}" || -n "${PLUGIN[${REL}]}" ]] && continue
 		fail "${ZNAME}: unexpected file sys/${REL}"
 	done < <(cd "${OUT}" && find ./sys -type f -print0 | sort -z)
 

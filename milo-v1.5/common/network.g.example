@@ -13,6 +13,11 @@
 ; Enable WiFi adapter in Client mode
 M552 S1
 
+; With TeamGloomy's ESP32 WiFi/Ethernet adapter, you can use its
+; Ethernet port instead of WiFi: plug in the cable, delete the
+; M552 S1 line above, and remove the ; from this line.
+;M552 S1 P"ethernet"
+
 ; Please see the documentation for M553, M554 and M586
 ; in the RRF Gcodes documentation:
 ; https://docs.duet3d.com/User_manual/Reference/Gcodes
