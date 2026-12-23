@@ -13,7 +13,7 @@ Each release has a zip for these machines, all with a BTT Scylla v1.0 mainboard:
 
 Each zip contains RepRapFirmware 3.7.1 for the Scylla, firmware for its WiFi module, Duet Web Control 3.7.1, the configuration for the machine, and [nxt](https://github.com/MillenniumMachines/MOS-nxt), which replaces MillenniumOS. [Installing nxt](https://millenniummachines.github.io/docs/nxt/install/) goes through the install step by step.
 
-If your Scylla has TeamGloomy's [ESP32 WiFi/Ethernet adapter](https://teamgloomy.github.io/adapters_esp32eth.html) in place of the WiFi module, change `wifi.moduleType` in `sys/board.txt` to `esp32eth` before the first boot, so the adapter gets its own firmware.
+If your Scylla has TeamGloomy's [ESP32 WiFi/Ethernet adapter](https://teamgloomy.github.io/adapters_esp32eth.html) in place of the WiFi module, change `wifi.moduleType` in `sys/board.txt` to `esp32eth` before the first boot, so the adapter gets its own firmware. It then starts the `Milo` WiFi network like the WiFi module does. To use its Ethernet port afterwards, see the comments in `sys/network.g.example`.
 
 The configurations for the FLY CDYv3 and SKR3 boards aren't built any more: TeamGloomy's RRF 3.7.1 has no FLY CDYv3 firmware. Their last zips, with RRF 3.6.1 and MillenniumOS, are in the [v12.11.26-stable](https://github.com/MillenniumMachines/RRF-Configs/releases/tag/v12.11.26-stable) release.
 
